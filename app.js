@@ -4,6 +4,10 @@ const _DIENSTWUENSCHE_AKTIV = true;
 window._initApp = async function(u) {
     _injectPremiumStyles();
 
+    const entryDateInput = document.getElementById("_d");
+    _enableDatePickerOnField(entryDateInput);
+    entryDateInput.value = _dateToLocalIso(new Date());
+
     const isGuestAccount = String(u.email || "").trim().toLowerCase() === "gast@ssv.de";
     const hasDutyWishesAccess = _DIENSTWUENSCHE_AKTIV || isGuestAccount;
 
@@ -61,6 +65,7 @@ window._initApp = async function(u) {
         document.getElementById("_av").style.display = "none";
         document.getElementById("_dw").style.display = "none";
         document.getElementById("_a").style.display = "block";
+        entryDateInput.value = _dateToLocalIso(new Date());
         document.getElementById("_nu").classList.add("_ax");
         document.getElementById("_ndw").classList.remove("_ax");
         document.getElementById("_na").classList.remove("_ax");
@@ -171,6 +176,7 @@ function _initStartDutyFeatures(user) {
     const submitButton = document.getElementById("_submit_duty_check");
     const closeModal = () => { modal.style.display = "none"; };
 
+    _enableDatePickerOnField(dateInput);
     dateInput.max = _dateToLocalIso(new Date());
     dateInput.onchange = () => {
         if (!dateInput.value) return;
@@ -352,6 +358,17 @@ function _dateToLocalIso(date) {
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
+}
+
+function _enableDatePickerOnField(input) {
+    if (typeof input.showPicker !== "function") return;
+    input.addEventListener("click", () => {
+        try {
+            input.showPicker();
+        } catch (error) {
+            if (error.name !== "InvalidStateError") throw error;
+        }
+    });
 }
 
 function _initDutyWishes(user) {
