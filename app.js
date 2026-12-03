@@ -16,7 +16,7 @@ window._initApp = async function(u) {
     document.getElementById("_start").style.display = isGuestAccount || _DIENSTWUENSCHE_AKTIV ? "none" : "block";
     document.getElementById("_a").style.display = isGuestAccount ? "block" : "none";
     document.getElementById("_dw").style.display = hasDutyWishesAccess && _DIENSTWUENSCHE_AKTIV ? "block" : "none";
-    document.getElementById("_ndw").style.display = hasDutyWishesAccess && !_DIENSTWUENSCHE_AKTIV ? "block" : "none";
+    document.getElementById("_ndw").style.display = hasDutyWishesAccess ? "block" : "none";
     if (isGuestAccount) {
         document.getElementById("_an").style.display = "none";
         document.getElementById("_met").style.display = "none";
