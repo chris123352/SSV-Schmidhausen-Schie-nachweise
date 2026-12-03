@@ -9,14 +9,22 @@ window._initApp = async function(u) {
     entryDateInput.value = _dateToLocalIso(new Date());
 
     const isGuestAccount = String(u.email || "").trim().toLowerCase() === "gast@ssv.de";
-    const hasDutyWishesAccess = _DIENSTWUENSCHE_AKTIV || isGuestAccount;
+    const hasDutyWishesAccess = _DIENSTWUENSCHE_AKTIV && !isGuestAccount;
 
     document.getElementById("_login_layout").style.display = "none";
     document.getElementById("_la").style.display = "none";
-    document.getElementById("_start").style.display = _DIENSTWUENSCHE_AKTIV ? "none" : "block";
-    document.getElementById("_a").style.display = "none";
+    document.getElementById("_start").style.display = isGuestAccount || _DIENSTWUENSCHE_AKTIV ? "none" : "block";
+    document.getElementById("_a").style.display = isGuestAccount ? "block" : "none";
     document.getElementById("_dw").style.display = hasDutyWishesAccess && _DIENSTWUENSCHE_AKTIV ? "block" : "none";
-    document.getElementById("_ndw").style.display = hasDutyWishesAccess && !isGuestAccount ? "block" : "none";
+    document.getElementById("_ndw").style.display = hasDutyWishesAccess && !_DIENSTWUENSCHE_AKTIV ? "block" : "none";
+    if (isGuestAccount) {
+        document.getElementById("_an").style.display = "none";
+        document.getElementById("_met").style.display = "none";
+        document.getElementById("_ls").style.display = "none";
+        document.querySelectorAll("._pw_trigger, ._entries_duty_summary").forEach(el => { el.style.display = "none"; });
+        document.getElementById("_au").placeholder = "Name der Aufsicht";
+        document.getElementById("_au").setAttribute("autocomplete", "off");
+    }
     document.getElementById("_n_start").classList.toggle("_ax", !_DIENSTWUENSCHE_AKTIV);
     document.getElementById("_ndw").classList.toggle("_ax", hasDutyWishesAccess && _DIENSTWUENSCHE_AKTIV);
     
@@ -32,24 +40,29 @@ window._initApp = async function(u) {
         };
     });
     
-    const { data: p } = await window._c.from('profiles').select('is_admin').eq('id', u.id).maybeSingle();
-    if (p && p.is_admin) {
-        document.getElementById("_an").style.display = "flex";
-        _loadAdminPanel();
-    } else {
-        document.getElementById("_an").style.display = "flex";
-        document.getElementById("_na").style.display = "none";
+    if (!isGuestAccount) {
+        const { data: p } = await window._c.from('profiles').select('is_admin').eq('id', u.id).maybeSingle();
+        if (p && p.is_admin) {
+            document.getElementById("_an").style.display = "flex";
+            _loadAdminPanel();
+        } else {
+            document.getElementById("_an").style.display = "flex";
+            document.getElementById("_na").style.display = "none";
+        }
     }
     
     _startInactivityTimer();
-    _updateDatalists();
+    if (!isGuestAccount) _updateDatalists();
     _loadUserEntries(u);
-    _loadWaffen(u);
-    _initStartDutyFeatures(u);
-    _initAutoAufsicht();
+    if (!isGuestAccount) {
+        _loadWaffen(u);
+        _initStartDutyFeatures(u);
+        _initAutoAufsicht();
+    }
     if (hasDutyWishesAccess) _initDutyWishes(u);
     
     document.getElementById("_n_start").onclick = () => {
+        if (isGuestAccount) return;
         document.getElementById("_start").style.display = "block";
         document.getElementById("_a").style.display = "none";
         document.getElementById("_dw").style.display = "none";
@@ -85,6 +98,7 @@ window._initApp = async function(u) {
     };
 
     document.getElementById("_na").onclick = () => {
+        if (isGuestAccount) return;
         document.getElementById("_start").style.display = "none";
         document.getElementById("_a").style.display = "none";
         document.getElementById("_dw").style.display = "none";
@@ -105,6 +119,7 @@ window._initApp = async function(u) {
     // === LOGIK FÜR PASSWORT ÄNDERN MODAL ===
     document.querySelectorAll("._pw_trigger").forEach(el => {
         el.onclick = () => {
+            if (isGuestAccount) return;
             document.getElementById("_pw_old").value = "";
             document.getElementById("_pw_new").value = "";
             document.getElementById("_pw_modal").style.display = "flex";
@@ -116,6 +131,7 @@ window._initApp = async function(u) {
     };
 
     document.getElementById("_btn_confirm_pw").onclick = async () => {
+        if (isGuestAccount) return;
         const oldPw = document.getElementById("_pw_old").value.trim();
         const newPw = document.getElementById("_pw_new").value.trim();
         
@@ -749,6 +765,7 @@ function _initAutoAufsicht() {
 }
 
 async function _saveWaffe(u) {
+    if (String(u.email || "").trim().toLowerCase() === "gast@ssv.de") return;
     const btn = document.getElementById("_save_w_btn");
     const w = document.getElementById("_new_w").value.trim();
     const k = document.getElementById("_new_k").value.trim();
@@ -997,16 +1014,19 @@ async function _saveEntry() {
         _toast("Fehler beim Speichern.", "error");
     } else {
         _toast("Erfolgreich gespeichert!", "success");
-        let auHist = JSON.parse(localStorage.getItem("_hist_au") || "[]");
-        if (f.au.value.trim() && !auHist.includes(f.au.value.trim())) {
-            auHist.unshift(f.au.value.trim());
-            localStorage.setItem("_hist_au", JSON.stringify(auHist.slice(0, 3)));
+        const isGuestAccount = String(user.email || "").trim().toLowerCase() === "gast@ssv.de";
+        if (!isGuestAccount) {
+            let auHist = JSON.parse(localStorage.getItem("_hist_au") || "[]");
+            if (f.au.value.trim() && !auHist.includes(f.au.value.trim())) {
+                auHist.unshift(f.au.value.trim());
+                localStorage.setItem("_hist_au", JSON.stringify(auHist.slice(0, 3)));
+            }
+            _updateDatalists();
+            _loadUserEntries(user);
+            _loadWaffen(user);
+            if (document.getElementById("_an").style.display === "flex") _refreshOpenRequests();
         }
-        _updateDatalists();
         Object.values(f).forEach(x => x.value = "");
-        _loadUserEntries(user);
-        _loadWaffen(user);
-        if (document.getElementById("_an").style.display === "flex") _refreshOpenRequests();
     }
 }
 
@@ -1017,7 +1037,7 @@ async function _loadUserEntries(u) {
         const { data: { user } } = await window._c.auth.getUser();
         u = user;
     }
-    if (u.email === "gast@ssv.de") return;
+    if (String(u.email || "").trim().toLowerCase() === "gast@ssv.de") return;
     
     const { data } = await window._c.from("entries").select("*").eq('user_id', u.id).order("datum", { ascending: false });
     if (!_rejectionNoticeShown && data?.some(entry => entry.status === 'abgelehnt')) {
