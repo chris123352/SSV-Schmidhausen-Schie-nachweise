@@ -506,12 +506,12 @@
     <div style="background: var(--white); padding: 25px; border-radius: 10px; text-align: left; box-shadow: 0 4px 20px rgba(0,0,0,0.3); max-width: 340px; width: 90%; box-sizing: border-box;">
         <h3 style="margin-top: 0; color: var(--primary); text-transform: uppercase; font-size: 1.15em; border-bottom: 2px solid var(--primary); padding-bottom: 6px; letter-spacing: 0.5px;">Passwort ändern</h3>
         <label for="_pw_old" style="margin-top: 15px;">Altes Passwort *</label>
-        <input id="_pw_old" type="password" placeholder="••••••••">
+        <input id="_pw_old" type="password" placeholder="••••••••" autocomplete="current-password">
         <label for="_pw_new">Neues Passwort *</label>
-        <input id="_pw_new" type="password" placeholder="••••••••">
+        <input id="_pw_new" type="password" placeholder="Mindestens 8 Zeichen" minlength="8" autocomplete="new-password">
         <div style="display: flex; justify-content: space-between; gap: 15px; margin-top: 10px;">
             <button id="_btn_cancel_pw" style="flex: 1; padding: 10px; border: 1px solid #ccc; background: #eee; color: #333; border-radius: 6px; cursor: pointer; font-weight: bold; font-family: inherit;">Abbrechen</button>
-            <button id="_btn_confirm_pw" style="flex: 1; padding: 10px; border: none; background: var(--primary); color: white; border-radius: 6px; cursor: pointer; font-weight: bold; font-family: inherit;">Anfordern</button>
+            <button id="_btn_confirm_pw" style="flex: 1; padding: 10px; border: none; background: var(--primary); color: white; border-radius: 6px; cursor: pointer; font-weight: bold; font-family: inherit;">Passwort ändern</button>
         </div>
     </div>
 </div>

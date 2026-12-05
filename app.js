@@ -132,30 +132,41 @@ window._initApp = async function(u) {
 
     document.getElementById("_btn_confirm_pw").onclick = async () => {
         if (isGuestAccount) return;
-        const oldPw = document.getElementById("_pw_old").value.trim();
-        const newPw = document.getElementById("_pw_new").value.trim();
+        const oldPw = document.getElementById("_pw_old").value;
+        const newPw = document.getElementById("_pw_new").value;
         
         if (!oldPw || !newPw) return _toast("Bitte beide Felder ausfüllen!", "error");
+        if (newPw.length < 8) return _toast("Das neue Passwort muss mindestens 8 Zeichen lang sein.", "error");
         
         const btn = document.getElementById("_btn_confirm_pw");
         btn.disabled = true;
         btn.innerHTML = `<span class="_spinner"></span>...`;
-        
-        const { error } = await window._c.from("Passwort Ändern").insert([{
-            user_id: u.id,
-            email: u.email,
-            "altes Passwort": oldPw,
-            "neues Passwort": newPw
-        }]);
-        
-        btn.disabled = false;
-        btn.innerHTML = "Anfordern";
-        
-        if (error) {
-            _toast("Fehler beim Senden der Anforderung.", "error");
-        } else {
-            _toast("Passwortänderung erfolgreich angefordert!", "success");
+
+        try {
+            const { error: verifyError } = await window._c.auth.signInWithPassword({
+                email: u.email,
+                password: oldPw
+            });
+            if (verifyError) {
+                _toast("Das aktuelle Passwort ist falsch oder die Anmeldung muss erneuert werden.", "error");
+                return;
+            }
+
+            const { error } = await window._c.auth.updateUser({ password: newPw });
+            if (error) {
+                _toast(`Passwort konnte nicht geändert werden: ${error.message}`, "error");
+                return;
+            }
+
+            _toast("Passwort erfolgreich geändert.", "success");
             document.getElementById("_pw_modal").style.display = "none";
+            document.getElementById("_pw_old").value = "";
+            document.getElementById("_pw_new").value = "";
+        } catch (error) {
+            _toast(`Passwort konnte nicht geändert werden: ${error.message || "Verbindungsfehler"}`, "error");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = "Passwort ändern";
         }
     };
 };
