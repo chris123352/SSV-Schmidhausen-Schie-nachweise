@@ -368,6 +368,7 @@ const _dwClosedDates = {};
 const _dwFlexibleRequests = { standaufsicht: 0, wirtschaftsdienst: 0 };
 const _dwAvailabilityErrors = { standaufsicht: null, wirtschaftsdienst: null };
 const _dwPaySelected = { standaufsicht: false, wirtschaftsdienst: false };
+let _dwNoStandAuthorization = false;
 
 function _dateToLocalIso(date) {
     const year = date.getFullYear();
@@ -424,6 +425,10 @@ function _initDutyWishes(user) {
             const dateIsFlexible = document.getElementById(`${service.prefix}_any`);
             count.disabled = isPaying;
             document.getElementById(`${service.prefix}_pay`).setAttribute("aria-pressed", String(isPaying));
+            if (service.key === "standaufsicht" && isPaying) {
+                _dwNoStandAuthorization = false;
+                document.getElementById("_dw_sa_no_qualification").setAttribute("aria-pressed", "false");
+            }
             if (isPaying) {
                 dateIsFlexible.checked = false;
                 _dwChoices[service.key] = [];
@@ -435,6 +440,27 @@ function _initDutyWishes(user) {
         };
         _renderDutyCalendar(service);
     });
+
+    document.getElementById("_dw_sa_no_qualification").onclick = () => {
+        _dwNoStandAuthorization = !_dwNoStandAuthorization;
+        const count = document.getElementById("_dw_sa_count");
+        const dateIsFlexible = document.getElementById("_dw_sa_any");
+        document.getElementById("_dw_sa_no_qualification")
+            .setAttribute("aria-pressed", String(_dwNoStandAuthorization));
+        if (_dwNoStandAuthorization) {
+            _dwPaySelected.standaufsicht = false;
+            document.getElementById("_dw_sa_pay").setAttribute("aria-pressed", "false");
+            dateIsFlexible.checked = false;
+            _dwChoices.standaufsicht = [];
+        }
+        count.disabled = _dwNoStandAuthorization || _dwPaySelected.standaufsicht;
+        dateIsFlexible.disabled = _dwNoStandAuthorization || _dwPaySelected.standaufsicht || Number(count.value) === 0;
+        document.getElementById("_dw_sa_calendar_wrap").style.display =
+            _dwNoStandAuthorization || _dwPaySelected.standaufsicht || dateIsFlexible.checked || Number(count.value) === 0
+                ? "none"
+                : "block";
+        _renderDutyCalendar(services[0]);
+    };
 
     _loadDutyAvailability(services, user.id);
     document.getElementById("_dw_submit").onclick = () => _submitDutyWishes(user, services);
@@ -608,7 +634,8 @@ async function _submitDutyWishes(user, services) {
     for (const service of services) {
         const prefix = service.prefix;
         const isPaying = _dwPaySelected[service.key];
-        const count = isPaying ? 0 : Number(document.getElementById(`${prefix}_count`).value);
+        const hasNoStandAuthorization = service.key === "standaufsicht" && _dwNoStandAuthorization;
+        const count = isPaying || hasNoStandAuthorization ? 0 : Number(document.getElementById(`${prefix}_count`).value);
         const dateIsFlexible = count > 0 && document.getElementById(`${prefix}_any`).checked;
         const dates = _dwChoices[service.key];
         if (count > 0 && !dateIsFlexible && dates.length !== count) {
@@ -624,7 +651,11 @@ async function _submitDutyWishes(user, services) {
             return;
         }
         const note = document.getElementById(`${prefix}_note`).value.trim();
-        const comment = [isPaying ? "Kein Dienst, ich bezahle" : "", note].filter(Boolean).join(" – ");
+        const comment = [
+            isPaying ? "Kein Dienst, ich bezahle" : "",
+            hasNoStandAuthorization ? "Ich habe keine Standaufsichtsberechtigung" : "",
+            note
+        ].filter(Boolean).join(" – ");
         rows.push({
             user_id: user.id,
             email: user.email,
@@ -692,6 +723,8 @@ async function _submitDutyWishes(user, services) {
         document.getElementById(`${service.prefix}_note`).value = "";
         _renderDutyCalendar(service);
     });
+    _dwNoStandAuthorization = false;
+    document.getElementById("_dw_sa_no_qualification").setAttribute("aria-pressed", "false");
     const success = document.getElementById("_dw_success");
     success.style.display = "block";
     setTimeout(() => { success.style.display = "none"; }, 5000);

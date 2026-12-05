@@ -146,6 +146,8 @@
     ._nb button._ax { background: var(--primary-dark) !important; box-shadow: inset 0 2px 5px rgba(0,0,0,0.2); }
     ._dw_pay { width: 100%; padding: 9px 12px; border: 1px solid var(--danger); border-radius: 6px; background: white; color: var(--danger); font-weight: bold; cursor: pointer; }
     ._dw_pay[aria-pressed="true"] { background: var(--danger); color: white; }
+    ._dw_qualification { width: 100%; margin-top: 8px; padding: 9px 12px; border: 1px solid var(--primary); border-radius: 6px; background: white; color: var(--primary); font-weight: bold; cursor: pointer; }
+    ._dw_qualification[aria-pressed="true"] { background: var(--primary); color: white; }
 
     ._login_layout {
         display: grid;
@@ -431,6 +433,7 @@
             </label>
         </div>
         <button id="_dw_sa_pay" type="button" class="_dw_pay" aria-pressed="false">Kein Dienst – ich bezahle</button>
+        <button id="_dw_sa_no_qualification" type="button" class="_dw_qualification" aria-pressed="false">Ich habe keine Standaufsichtsberechtigung</button>
         <div id="_dw_sa_calendar_wrap">
             <p style="font-size:0.82em;color:#666;text-align:left;margin:0 0 8px;">Klicke den Freitag an. Damit ist das Dienstwochenende am Freitag und Sonntag markiert.</p>
             <div id="_dw_sa_calendar"></div>
